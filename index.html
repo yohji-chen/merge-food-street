@@ -312,7 +312,7 @@
 
   <footer>
     合成美食街 · 浏览器版 — 手机电脑打开就能玩<br>
-    进度保存在当前页面里，关掉前记得点右上角「💾 存档」导出存档码，下次粘贴回来接着玩。
+    <span id="saveNote">进度会自动存到这个浏览器里，关掉重开接着玩；换设备或清缓存前，点右上角「💾 存档」导出存档码备份。</span>
   </footer>
 </div>
 
@@ -395,6 +395,46 @@ function freshState(){
 }
 var S = freshState();
 var selected = -1;      /* 选中格子 */
+
+/* ================= 自动存档 (localStorage) ================= */
+var SAVE_KEY = "foodstreet-autosave-v1";
+var storageOk = true;
+var lastSavedAt = null;
+function updateSaveNote(){
+  var el = $("saveNote");
+  if(!el) return;
+  el.textContent = storageOk
+    ? "进度会自动存到这个浏览器里，关掉重开接着玩；换设备或清缓存前，点右上角「💾 存档」导出存档码备份。"
+    : "⚠️ 这个浏览器现在没法自动存档（可能是隐私模式或存储被禁用），关掉前记得点右上角「💾 存档」导出存档码手动保存。";
+}
+function autoSave(){
+  try{
+    localStorage.setItem(SAVE_KEY, encodeSave());
+    storageOk = true;
+    lastSavedAt = new Date();
+  }catch(e){
+    storageOk = false;   /* file:// 或隐私模式下不可用时静默降级, 不打断游戏 */
+  }
+  updateSaveNote();
+}
+function loadAutoSave(){
+  var code = null;
+  try{
+    code = localStorage.getItem(SAVE_KEY);
+  }catch(e){
+    storageOk = false;
+    return false;
+  }
+  if(!code) return false;
+  try{
+    S = decodeSave(code);   /* 复用存档码的白名单校验; 烹饪 doneAt 是绝对时间, 重开按真实时间结算 */
+    return true;
+  }catch(e){
+    try{ localStorage.removeItem(SAVE_KEY); }catch(e2){}
+    return false;
+  }
+}
+var restoredSave = loadAutoSave();
 var popCells = {};      /* 刚合成的格子动画 */
 
 /* ================= 工具 ================= */
@@ -676,7 +716,9 @@ function render(){
   $("expFill").style.width = Math.min(100, S.exp/expNeed(S.level)*100) + "%";
   $("hint").innerHTML = hintText();
   renderStreet(); renderOrders(); renderBoard(); renderGens(); renderStations(); renderBuilds(); renderSelInfo();
+  $("btnSound").textContent = S.sound ? "🔊" : "🔇";
   popCells = {};
+  autoSave();
 }
 
 function renderStreet(){
@@ -1020,8 +1062,12 @@ function sanitizeSave(o){
   return out;
 }
 $("btnSave").addEventListener("click", function(){
-  openModal('<h3>💾 存档</h3>'+
-    '<p>把下面的存档码复制保存好（发给自己、存备忘录都行）。下次打开页面，把存档码粘贴回来点「导入」，就能接着玩。</p>'+
+  var autoLine = storageOk
+    ? '<p>✅ <b>已开启自动存档</b>：进度实时存在这个浏览器里，关掉重开直接接着玩'+
+      (lastSavedAt ? '（上次保存 '+lastSavedAt.toLocaleTimeString()+'）' : '')+'。</p>'+
+      '<p>下面的存档码是备份：换设备、换浏览器或清缓存前复制保存好，在新地方粘贴回来点「导入」就能迁移进度。</p>'
+    : '<p>⚠️ 这个浏览器现在没法自动存档（可能是隐私模式或存储被禁用），请把下面的存档码复制保存好，下次打开粘贴回来点「导入」接着玩。</p>';
+  openModal('<h3>💾 存档</h3>'+ autoLine +
     '<textarea class="savebox" id="saveText" spellcheck="false">'+encodeSave()+'</textarea>'+
     '<div class="close-row">'+
     '<button class="btn gold" id="btnCopySave">📋 复制存档码</button>'+
@@ -1066,11 +1112,28 @@ $("btnSave").addEventListener("click", function(){
 $("btnSound").addEventListener("click", function(){
   S.sound = !S.sound;
   this.textContent = S.sound ? "🔊" : "🔇";
+  autoSave();
   if(S.sound) sndPop();
 });
 $("btnSell").addEventListener("click", sellSelected);
 
+/* 关页面 / 切后台时兜底保存一次 */
+document.addEventListener("visibilitychange", function(){ if(document.hidden) autoSave(); });
+window.addEventListener("pagehide", autoSave);
+window.addEventListener("beforeunload", autoSave);
+
 render();
+if(restoredSave){
+  var readyDish = null;
+  Object.keys(S.stations).forEach(function(id){
+    var job = S.stations[id];
+    if(job && Date.now() >= job.doneAt) readyDish = RECIPE_MAP[job.dishId];
+  });
+  if(readyDish) toast("🔔 欢迎回来，哥！你不在的时候「"+readyDish.name+"」已经出锅啦，点灶台取菜");
+  else toast("✅ 已自动读档，接着上次玩，哥！");
+}else if(!storageOk){
+  toast("⚠️ 这个浏览器没法自动存档，记得用「💾 存档」导出存档码");
+}
 </script>
 </body>
 </html>
