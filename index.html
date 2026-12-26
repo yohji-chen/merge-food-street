@@ -269,6 +269,106 @@
   @media (prefers-reduced-motion:reduce){
     .lantern,.goose,.order.ready,.station.done{animation:none}
   }
+  /* 点选可烹饪食材后, 对应厨具高亮: 点它即下锅, 不用拖 */
+  .station.target{
+    border-color:var(--red);cursor:pointer;
+    box-shadow:0 0 0 3px rgba(232,80,58,.35),var(--shadow);
+    animation:pulse 1s ease-in-out infinite;
+  }
+  .station.target .st{color:var(--red);font-weight:900}
+  .board{touch-action:none}
+
+  /* ================= 手机竖屏: 核心操作一屏 =================
+     订单(紧凑) + 生成器一行 + 棋盘(按屏高缩放) + 厨具固定条(sticky bottom)
+     同屏可见, 拖拽不用滚动; 扩建等次要内容在下方滚动区。桌面布局不变。 */
+  @media (max-width:820px){
+    html,body{overscroll-behavior-y:none}
+    .wrap{display:flex;flex-direction:column;padding:6px 8px 10px;gap:6px}
+    .main,.main>div{display:contents}
+    /* 顺序: 状态栏 → 提示/高峰 → 订单 → 生成器 → 棋盘 → 厨具条 → 扩建 */
+    .stats{order:0;margin-bottom:0;flex-wrap:nowrap;gap:5px}
+    .hint{order:1;margin-bottom:0}
+    .peak-bar{order:2;margin-bottom:0}
+    .sec-orders{order:3}.orders{order:4}
+    .sec-gens{order:5}.gen-row{order:6}
+    .sec-board{order:7}.board-card{order:8}
+    .sec-stations{order:9}.st-row{order:10}
+    .sec-builds{order:11}.build-row{order:12}
+    footer{order:13}
+    .street{display:none}                 /* 装饰街景在手机上让位给操作区 */
+    h2.sec{display:none}                  /* 区块标题省掉, 一屏优先 */
+    h2.sec.sec-builds{display:block;margin:14px 2px 2px}
+    .hint{font-size:12px;padding:5px 10px;line-height:1.45}
+    .peak-bar{font-size:12px;padding:6px 10px}
+    .peak-bar.soon{display:none}          /* 高峰预告不占屏, 高峰进行中才显示 */
+    /* 状态栏一行塞下 */
+    .pill{padding:3px 8px 3px 6px;font-size:13px;min-height:30px;gap:4px}
+    .pill .ic{font-size:15px}
+    .lvl{min-width:0}
+    .icon-btn{font-size:12px;padding:3px 7px;min-height:30px;white-space:nowrap}
+    /* 订单紧凑横条 */
+    .orders{gap:6px}
+    .order{padding:14px 4px 5px;border-radius:12px}
+    .order .cust{display:none}
+    .order .dname{display:none}          /* 菜名已在条目里, 省一行 */
+    .order .items{gap:0;margin:1px 0}
+    .order .item{font-size:11px;line-height:1.45}
+    .order .item small{display:none}     /* 配方小字手机上省掉, 防换行撑高 */
+    .order .reward{font-size:12px;margin:1px 0 3px}
+    .order .reward small{display:none}
+    .order button{padding:4px 2px;font-size:12px;min-height:30px;border-radius:8px}
+    .order .prio{top:3px;left:50%;transform:translateX(-50%);font-size:9px;padding:0 6px;white-space:nowrap}
+    /* 生成器一行四个 */
+    .gen-row{grid-template-columns:repeat(4,1fr);gap:6px}
+    .gen{padding:5px 2px 4px;border-radius:12px;min-height:0}
+    .gen .emo{font-size:22px;line-height:1.1}
+    .gen .nm{font-size:12px}
+    .gen .cost{font-size:10px}
+    .gen .cd{display:none}
+    /* 棋盘按可用屏高缩放, 格子随之缩小, 整屏不滚 */
+    .board-card{
+      width:min(100%,calc((100dvh - 360px)*6/7));
+      min-width:min(100%,250px);
+      margin:0 auto;padding:7px;border-radius:16px;
+    }
+    .board{gap:4px}
+    .cell{border-radius:10px;border-width:1.5px}
+    .cell .emo{font-size:clamp(20px,7vw,32px)}
+    .cell .nm{font-size:9px}
+    .cell .lv{font-size:8px;line-height:13px;padding:0 4px;top:2px;right:2px}
+    .cell .fresh{font-size:8px;line-height:12px;padding:0 4px}
+    .board-foot{margin-top:6px;gap:6px;flex-wrap:nowrap}
+    .board-foot .sel-info{font-size:11px;min-width:0;line-height:1.4}
+    .board-foot .btn{padding:5px 10px;font-size:12px;min-height:32px;white-space:nowrap}
+    /* 厨具固定操作条: 紧贴棋盘下方, 滚动时也粘在屏底, 拖拽始终可投放 */
+    .st-row{
+      position:sticky;bottom:0;z-index:45;gap:6px;
+      background:var(--panel);border:2px solid var(--line);border-radius:16px;
+      padding:6px 6px max(6px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+      box-shadow:0 -4px 18px rgba(160,90,20,.18);
+    }
+    .station{padding:5px 2px 5px;border-radius:12px;border:none;background:var(--panel2)}
+    .station .emo{font-size:24px;line-height:1.1}
+    .station .nm{font-size:13px}
+    .station .st{font-size:10px;min-height:13px;line-height:1.35}
+    .station .queue{font-size:10px;min-height:0}
+    .station .prog{margin-top:3px;height:6px}
+    .station.target{background:#ffe3d9;box-shadow:0 0 0 3px rgba(232,80,58,.5)}
+    @media (prefers-color-scheme:dark){.station.target{background:#5c2d24}}
+    /* 扩建在下方滚动区 */
+    .build-row{grid-template-columns:repeat(2,1fr);gap:6px}
+    footer{margin-top:8px}
+  }
+  /* 矮屏手机(如 360x640): 再压一档, 保一屏 */
+  @media (max-width:820px) and (max-height:700px){
+    .hint{display:none}
+    .order{padding-top:13px}
+    .order .item{font-size:10px;line-height:1.35}
+    .gen .emo{font-size:19px}
+    .gen .cost{display:none}
+    .station .emo{font-size:21px}
+    .board-card{width:min(100%,calc((100dvh - 335px)*6/7))}
+  }
 </style>
 </head>
 <body>
@@ -297,29 +397,29 @@
   <div class="hint" id="hint">欢迎来到美食街，哥！</div>
   <div class="peak-bar" id="peakBar"></div>
 
-  <h2 class="sec">🧾 客人订单 <small>🔥优先单奖励更高 · 后期有套餐单 · 新鲜出锅交付多给金币</small></h2>
+  <h2 class="sec sec-orders">🧾 客人订单 <small>🔥优先单奖励更高 · 后期有套餐单 · 新鲜出锅交付多给金币</small></h2>
   <div class="orders" id="orders"></div>
 
   <div class="main">
     <div>
-      <h2 class="sec">🍳 合成棋盘 <small>拖拽或点选二合一 · 🔒格子扩建店铺逐格解锁</small></h2>
+      <h2 class="sec sec-board">🍳 合成棋盘 <small>拖拽或点选二合一 · 🔒格子扩建店铺逐格解锁</small></h2>
       <div class="board-card">
         <div class="board" id="board"></div>
         <div class="board-foot">
-          <div class="sel-info" id="selInfo">点一个食材选中它，再点相同食材合成；拖到灶台上烹饪。</div>
+          <div class="sel-info" id="selInfo">点食材选中，再点相同食材合成；点选可烹饪食材后点高亮厨具下锅，也可拖过去。</div>
           <button class="btn gold" id="btnSell" disabled>卖掉</button>
         </div>
       </div>
     </div>
 
     <div>
-      <h2 class="sec">🧺 食材来源 <small>点一下免费拿食材，随便拿（偶尔混入别链食材）</small></h2>
+      <h2 class="sec sec-gens">🧺 食材来源 <small>点一下免费拿食材，随便拿（偶尔混入别链食材）</small></h2>
       <div class="gen-row" id="gens"></div>
 
-      <h2 class="sec">🔥 灶台 <small>每灶同时做一道，可排队2道 · 高阶菜更费时</small></h2>
+      <h2 class="sec sec-stations">🔥 灶台 <small>每灶同时做一道，可排队2道 · 高阶菜更费时</small></h2>
       <div class="st-row" id="stations"></div>
 
-      <h2 class="sec">🏮 扩建美食街 <small>赚金币解锁新店和新玩法</small></h2>
+      <h2 class="sec sec-builds">🏮 扩建美食街 <small>赚金币解锁新店和新玩法</small></h2>
       <div class="build-row" id="builds"></div>
     </div>
   </div>
@@ -824,7 +924,7 @@ function shakeCell(i){
 /* ================= 渲染 ================= */
 function hintText(){
   if(S.stats.delivered===0 && S.stats.cooked===0)
-    return "👋 哥，先把 <b>鸡腿（Lv.2）拖到烤架</b>上做烤鸡腿；两个相同食材拖到一起能<b>二合一升级</b>。";
+    return "👋 哥，点 <b>鸡腿 Lv.2</b> 再点高亮的<b>烤架</b>下锅；相同食材点选/拖拽<b>二合一</b>。";
   if(!S.owned.pot)
     return "💡 攒够 <b>60 金币</b>扩建「汤锅铺」，就能炖时蔬汤接更多订单。";
   if(!S.owned.oven)
@@ -951,7 +1051,7 @@ function renderSelInfo(){
     if(it.kind==="ing"){
       var r = recipeForIngredient(it.chain,it.lv);
       info.textContent = ingEmo(it.chain,it.lv)+" "+ingName(it.chain,it.lv)+" Lv."+it.lv+
-        (r ? " — 拖到"+STATIONS[r.station].name+"做"+r.name+"（🪙"+r.price+"）"
+        (r ? " — 点下方高亮的"+STATIONS[r.station].name+"下锅做"+r.name+"（🪙"+r.price+"），或拖过去"
            : it.lv>=6 ? " — 已满级" : " — 和同款合成升级");
     }else{
       var d = RECIPE_MAP[it.dishId];
@@ -960,7 +1060,7 @@ function renderSelInfo(){
     sell.disabled = false;
     sell.textContent = "卖掉 🪙"+sellValue(it);
   }else{
-    info.textContent = "点一个食材选中它，再点相同食材合成；拖到灶台上烹饪。";
+    info.textContent = "点食材选中，再点相同食材合成；点选可烹饪食材后点高亮厨具下锅，也可拖过去。";
     sell.disabled = true;
     sell.textContent = "卖掉";
   }
@@ -981,11 +1081,23 @@ function renderGens(){
 }
 
 function renderStations(){
+  /* 点选了可烹饪食材时, 对应厨具高亮, 点它即下锅(不用拖) */
+  var selItem = selected>=0 ? S.board[selected] : null;
+  var selRecipe = (selItem && selItem.kind==="ing") ? recipeForIngredient(selItem.chain, selItem.lv) : null;
   $("stations").innerHTML = Object.keys(STATIONS).map(function(id){
     var st = STATIONS[id], locked = !stationUnlocked(id), job = S.stations[id];
-    var cls = "station" + (locked ? " locked" : "");
+    var isTarget = !!(selRecipe && selRecipe.station===id);
+    var cls = "station" + (locked ? " locked" : "") + (isTarget ? " target" : "");
     var status, extra = "";
-    if(locked){
+    if(isTarget && !(job && Date.now() >= job.doneAt)){
+      if(locked) status = "扩建解锁后做"+selRecipe.name;
+      else if(job) status = "👆 点我排队做"+selRecipe.name;
+      else status = "👆 点我下锅做"+selRecipe.name;
+      if(job){
+        var pctT = Math.min(100, (1 - (job.doneAt-Date.now())/(job.total*1000))*100);
+        extra = '<span class="flame">🔥</span><div class="prog"><i data-prog="'+id+'" style="width:'+pctT+'%"></i></div>';
+      }
+    }else if(locked){
       status = "扩建后解锁";
     }else if(job){
       var r = RECIPE_MAP[job.dishId];
@@ -1001,7 +1113,7 @@ function renderStations(){
       var pct = Math.min(100, (1 - (job.doneAt-Date.now())/(job.total*1000))*100);
       extra += '<div class="prog"><i data-prog="'+id+'" style="width:'+pct+'%"></i></div>';
     }else{
-      status = st.desc+" · 把食材拖过来";
+      status = st.desc;
     }
     var q = (S.queues && S.queues[id]) || [];
     var queueHtml = q.length
@@ -1055,6 +1167,7 @@ function bindCells(){
 }
 document.addEventListener("pointermove", function(e){
   if(!drag) return;
+  if(e.cancelable) e.preventDefault(); /* 拖拽时禁止页面滚动/下拉刷新干扰 */
   var item = S.board[drag.from];
   if(!item) return;
   if(!drag.moved && Math.hypot(e.clientX-drag.x, e.clientY-drag.y) > 9){
@@ -1068,7 +1181,7 @@ document.addEventListener("pointermove", function(e){
     g2.style.left = e.clientX + "px";
     g2.style.top = e.clientY + "px";
   }
-});
+}, {passive:false});
 document.addEventListener("pointerup", function(e){
   if(!drag) return;
   var d = drag; drag = null;
@@ -1141,7 +1254,7 @@ setInterval(function(){
       }
     }else{
       if(bar) bar.style.width = Math.min(100,(1-(job.doneAt-now)/(job.total*1000))*100)+"%";
-      if(label) label.textContent = RECIPE_MAP[job.dishId].emo+" "+RECIPE_MAP[job.dishId].name+" 烹饪中… "+left+"s";
+      if(label && !(label.parentNode && label.parentNode.classList.contains("target"))) label.textContent = RECIPE_MAP[job.dishId].emo+" "+RECIPE_MAP[job.dishId].name+" 烹饪中… "+left+"s";
     }
   });
 }, 300);
@@ -1173,7 +1286,7 @@ $("btnHelp").addEventListener("click", function(){
   openModal('<h3>❓ 怎么玩</h3>'+
     '<p>1️⃣ 点<b>菜篮子 / 冰柜 / 面点箱</b>拿食材，免费随便拿，没有体力限制。</p>'+
     '<p>2️⃣ 把两个<b>相同食材</b>拖到一起（或先后点选）二合一升级，最高 Lv.6。</p>'+
-    '<p>3️⃣ Lv.2 以上的食材拖到<b>灶台</b>上做成菜，查菜谱看哪道菜用哪个灶台。</p>'+
+    '<p>3️⃣ Lv.2 以上的食材做成菜：<b>点选食材后点下方高亮的厨具</b>下锅，或直接拖到厨具上；查菜谱看哪道菜用哪个灶台。手机上厨具固定在棋盘下方同一屏，不用滚动。</p>'+
     '<p>4️⃣ 菜做好点灶台取菜，再点客人订单<b>交付</b>赚金币。</p>'+
     '<p>5️⃣ 金币用来<b>扩建美食街</b>：汤锅、烤箱、海鲜档、棋盘扩容、灯会广场；棋盘上的🔒格子随扩建逐格解锁。</p>'+
     '<p>6️⃣ 后期客人会点<b>套餐单</b>（2~3道、指定厨具），🔥优先单奖励更高，先做它。</p>'+
