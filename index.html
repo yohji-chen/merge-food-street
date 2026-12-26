@@ -263,9 +263,6 @@
 
   <div class="stats">
     <div class="pill"><span class="ic">🪙</span><span id="coins">0</span></div>
-    <div class="pill"><span class="ic">⚡</span><span id="energy">0</span><small id="energyMax">/50</small>
-      <button id="buyEnergy" title="50 金币买 20 体力" aria-label="购买体力">+</button>
-    </div>
     <div class="pill lvl"><span class="ic">⭐</span><span id="level">Lv.1</span>
       <div class="bar"><div class="fill" id="expFill" style="width:0%"></div></div>
     </div>
@@ -302,7 +299,7 @@
     </div>
 
     <div>
-      <h2 class="sec">🧺 食材来源 <small>点一下消耗 1 体力拿食材</small></h2>
+      <h2 class="sec">🧺 食材来源 <small>点一下免费拿食材，随便拿</small></h2>
       <div class="gen-row" id="gens"></div>
 
       <h2 class="sec">🔥 灶台 <small>把食材拖到灶台上做成菜</small></h2>
@@ -371,7 +368,7 @@ var BUILDS = [
   {id:"expand1",emo:"🧱", name:"扩建棋盘", desc:"棋盘多开一排（+6 格）",               cost:160, sign:"新摊位"},
   {id:"sea",    emo:"🦀", name:"海鲜档",   desc:"解锁海鲜桶和整条海鲜合成链",           cost:380, sign:"海鲜档"},
   {id:"expand2",emo:"🏮", name:"夜市扩建", desc:"棋盘再多开一排（+6 格）",             cost:420, sign:"夜市"},
-  {id:"lantern",emo:"🎆", name:"灯会广场", desc:"整条街亮灯，体力上限 +30",            cost:750, sign:"灯会"}
+  {id:"lantern",emo:"🎆", name:"灯会广场", desc:"整条街亮灯，美食街圆满收官",            cost:750, sign:"灯会"}
 ];
 var CUSTOMERS = ["🐰","🐱","🐶","🐼","🦊","🐷","🐸","🐵","🦉","🐨"];
 var COLS = 6, ROWS = 7, CELLS = COLS * ROWS;
@@ -383,7 +380,7 @@ function freshState(){
   put(0,"veg",1); put(1,"veg",1); put(2,"meat",1); put(3,"meat",1);
   put(6,"dough",1); put(7,"dough",1); put(8,"veg",2); put(9,"meat",2);
   return {
-    coins:80, energy:40, energyMax:50, level:1, exp:0,
+    coins:80, level:1, exp:0,
     board:board, openCells:30,
     owned:{grill:true},
     stations:{grill:null,pot:null,oven:null}, /* {dishId, doneAt, total} */
@@ -393,7 +390,7 @@ function freshState(){
       {cust:"🐶",dishId:"dough2oven"}
     ],
     stats:{merged:0,delivered:0,cooked:0},
-    sound:true, lastEnergyAt:Date.now()
+    sound:true
   };
 }
 var S = freshState();
@@ -453,18 +450,15 @@ function gainExp(n){
   while(S.exp >= expNeed(S.level)){
     S.exp -= expNeed(S.level);
     S.level++;
-    S.energy = Math.min(S.energyMax, S.energy + 20);
     S.coins += 30;
     sndLevel(); confetti();
-    toast("🎉 升到 Lv."+S.level+"！奖励 30 金币 + 20 体力");
+    toast("🎉 升到 Lv."+S.level+"！奖励 30 金币");
   }
 }
 
 function generate(chain){
   if(!chainUnlocked(chain)){ toast("先扩建「海鲜档」才能拿海鲜"); sndBad(); return; }
   if(boardFull()){ toast("棋盘满了，先合成或卖掉一些食材"); sndBad(); return; }
-  if(S.energy < 1){ toast("体力不够了，等等恢复或花 50 金币补 20 点"); sndBad(); return; }
-  S.energy--;
   var lv = Math.random() < 0.15 ? 2 : 1;
   var i = emptyCell();
   S.board[i] = {kind:"ing",chain:chain,lv:lv};
@@ -606,7 +600,6 @@ function buyBuild(id){
   S.coins -= b.cost;
   S.owned[id] = true;
   if(id==="expand1" || id==="expand2") S.openCells = Math.min(CELLS, S.openCells + 6);
-  if(id==="lantern"){ S.energyMax += 30; S.energy = Math.min(S.energyMax, S.energy+30); }
   gainExp(15);
   sndLevel(); confetti();
   toast("🏮 「"+b.name+"」开张啦！");
@@ -679,8 +672,6 @@ function hintText(){
 
 function render(){
   $("coins").textContent = S.coins;
-  $("energy").textContent = S.energy;
-  $("energyMax").textContent = "/" + S.energyMax;
   $("level").textContent = "Lv." + S.level;
   $("expFill").style.width = Math.min(100, S.exp/expNeed(S.level)*100) + "%";
   $("hint").innerHTML = hintText();
@@ -780,7 +771,7 @@ function renderGens(){
     return '<button class="gen '+(locked?"locked":"")+'" data-gen="'+chain+'">'+
       '<span class="emo">'+c.genEmo+'</span><span class="nm">'+c.gen+'</span>'+
       (locked ? '<span class="cd">扩建海鲜档解锁</span>'
-              : '<span class="cost">⚡1 · '+c.name+'</span><span class="cd">15% 出 Lv.2</span>')+
+              : '<span class="cost">免费 · '+c.name+'</span><span class="cd">15% 出 Lv.2</span>')+
       '</button>';
   }).join("");
   Array.prototype.forEach.call(document.querySelectorAll("[data-gen]"), function(btn){
@@ -905,15 +896,7 @@ document.addEventListener("pointercancel", function(){
 
 /* ================= 计时器 ================= */
 setInterval(function(){
-  var now = Date.now(), changed = false;
-  /* 体力恢复: 每 8 秒 +1 */
-  if(S.energy < S.energyMax && now - S.lastEnergyAt >= 8000){
-    var gain = Math.floor((now - S.lastEnergyAt)/8000);
-    S.energy = Math.min(S.energyMax, S.energy + gain);
-    S.lastEnergyAt += gain*8000;
-    changed = true;
-  }
-  if(S.energy >= S.energyMax) S.lastEnergyAt = now;
+  var now = Date.now();
   /* 灶台进度 */
   Object.keys(S.stations).forEach(function(id){
     var job = S.stations[id];
@@ -932,9 +915,6 @@ setInterval(function(){
       if(label) label.textContent = RECIPE_MAP[job.dishId].emo+" "+RECIPE_MAP[job.dishId].name+" 烹饪中… "+left+"s";
     }
   });
-  if(changed){
-    $("energy").textContent = S.energy;
-  }
 }, 300);
 
 /* ================= 弹窗 ================= */
@@ -962,12 +942,12 @@ $("btnRecipes").addEventListener("click", function(){
 
 $("btnHelp").addEventListener("click", function(){
   openModal('<h3>❓ 怎么玩</h3>'+
-    '<p>1️⃣ 点<b>菜篮子 / 冰柜 / 面点箱</b>拿食材，每次耗 1 体力（8 秒恢复 1 点）。</p>'+
+    '<p>1️⃣ 点<b>菜篮子 / 冰柜 / 面点箱</b>拿食材，免费随便拿，没有体力限制。</p>'+
     '<p>2️⃣ 把两个<b>相同食材</b>拖到一起（或先后点选）二合一升级，最高 Lv.6。</p>'+
     '<p>3️⃣ Lv.2 以上的食材拖到<b>灶台</b>上做成菜，查菜谱看哪道菜用哪个灶台。</p>'+
     '<p>4️⃣ 菜做好点灶台取菜，再点客人订单<b>交付</b>赚金币。</p>'+
     '<p>5️⃣ 金币用来<b>扩建美食街</b>：汤锅、烤箱、海鲜档、棋盘扩容、灯会广场，整条街慢慢亮起来。</p>'+
-    '<p>💡 棋盘满了就把低级食材选中卖掉；体力不够可以花 50 金币补 20 点。</p>'+
+    '<p>💡 棋盘满了就把低级食材选中卖掉腾位置。</p>'+
     '<div class="close-row"><button class="btn primary" onclick="closeModal()">开玩！</button></div>');
 });
 
@@ -987,7 +967,57 @@ function decodeSave(code){
   for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
   var obj = JSON.parse(new TextDecoder().decode(bytes));
   if(!obj || !Array.isArray(obj.board) || obj.board.length!==CELLS) throw new Error("bad");
-  return obj;
+  return sanitizeSave(obj);
+}
+/* 导入存档严格白名单校验: 只保留已知字段与合法取值, 防恶意存档码注入 */
+function sanitizeSave(o){
+  function num(v, lo, hi, dflt){
+    v = Number(v);
+    if(!isFinite(v)) return dflt;
+    return Math.max(lo, Math.min(hi, Math.floor(v)));
+  }
+  var out = freshState();
+  out.coins = num(o.coins, 0, 9999999, 80);
+  out.level = num(o.level, 1, 999, 1);
+  out.exp = num(o.exp, 0, 999999, 0);
+  out.openCells = num(o.openCells, 6, CELLS, 30);
+  out.sound = o.sound !== false;
+  out.board = o.board.map(function(it){
+    if(!it || typeof it !== "object") return null;
+    if(it.kind === "ing" && CHAINS[it.chain] && num(it.lv,0,99,0) >= 1 && num(it.lv,0,99,0) <= 6)
+      return {kind:"ing", chain:it.chain, lv:num(it.lv,1,6,1)};
+    if(it.kind === "dish" && RECIPE_MAP[it.dishId])
+      return {kind:"dish", dishId:it.dishId};
+    return null;
+  });
+  out.owned = {grill:true};
+  if(o.owned && typeof o.owned === "object"){
+    BUILDS.forEach(function(b){ if(o.owned[b.id]) out.owned[b.id] = true; });
+  }
+  out.stations = {grill:null, pot:null, oven:null};
+  if(o.stations && typeof o.stations === "object"){
+    Object.keys(STATIONS).forEach(function(id){
+      var j = o.stations[id];
+      if(j && typeof j === "object" && RECIPE_MAP[j.dishId] && isFinite(Number(j.doneAt)))
+        out.stations[id] = {dishId:j.dishId, doneAt:Number(j.doneAt), total:num(j.total,1,600,10)};
+    });
+  }
+  out.orders = [];
+  if(Array.isArray(o.orders)){
+    o.orders.slice(0,3).forEach(function(od){
+      if(od && typeof od === "object" && CUSTOMERS.indexOf(od.cust) !== -1 && RECIPE_MAP[od.dishId])
+        out.orders.push({cust:od.cust, dishId:od.dishId});
+    });
+  }
+  while(out.orders.length < 3)
+    out.orders.push({cust:CUSTOMERS[out.orders.length % CUSTOMERS.length], dishId:"meat2grill"});
+  out.stats = {merged:0, delivered:0, cooked:0};
+  if(o.stats && typeof o.stats === "object"){
+    out.stats.merged = num(o.stats.merged, 0, 9999999, 0);
+    out.stats.delivered = num(o.stats.delivered, 0, 9999999, 0);
+    out.stats.cooked = num(o.stats.cooked, 0, 9999999, 0);
+  }
+  return out;
 }
 $("btnSave").addEventListener("click", function(){
   openModal('<h3>💾 存档</h3>'+
@@ -1037,14 +1067,6 @@ $("btnSound").addEventListener("click", function(){
   S.sound = !S.sound;
   this.textContent = S.sound ? "🔊" : "🔇";
   if(S.sound) sndPop();
-});
-$("buyEnergy").addEventListener("click", function(){
-  if(S.energy >= S.energyMax){ toast("体力是满的"); return; }
-  if(S.coins < 50){ toast("金币不够 50，先交付几单"); sndBad(); return; }
-  S.coins -= 50;
-  S.energy = Math.min(S.energyMax, S.energy + 20);
-  sndCoin(); toast("⚡ 体力 +20");
-  render();
 });
 $("btnSell").addEventListener("click", sellSelected);
 
